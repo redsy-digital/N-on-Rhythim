@@ -68,3 +68,29 @@ export async function generateBackground(prompt: string): Promise<string> {
   }
   throw new Error("No image data generated");
 }
+
+export async function generateSprite(prompt: string): Promise<string> {
+  const response = await ai.models.generateContent({
+    model: 'gemini-3.1-flash-image-preview',
+    contents: {
+      parts: [
+        {
+          text: `Single game sprite of a ${prompt}. Futuristic, neon, cyberpunk style. Centered on a solid black background. High contrast, glowing edges, 512x512 resolution.`,
+        },
+      ],
+    },
+    config: {
+      imageConfig: {
+        aspectRatio: "1:1",
+        imageSize: "512px"
+      },
+    },
+  });
+
+  for (const part of response.candidates?.[0]?.content?.parts || []) {
+    if (part.inlineData) {
+      return `data:image/png;base64,${part.inlineData.data}`;
+    }
+  }
+  throw new Error("No sprite data generated");
+}

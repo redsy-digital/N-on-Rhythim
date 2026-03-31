@@ -190,6 +190,22 @@ export default function App() {
     }
   };
 
+  const handleGenerateSprites = async () => {
+    setIsGeneratingSprites(true);
+    try {
+      const [ballUrl, tileUrl] = await Promise.all([
+        generateSprite(ballPrompt),
+        generateSprite(tilePrompt)
+      ]);
+      gameEngineRef.current?.setBallSprite(ballUrl);
+      gameEngineRef.current?.setTileSprite(tileUrl);
+    } catch (error) {
+      console.error('Failed to generate sprites:', error);
+    } finally {
+      setIsGeneratingSprites(false);
+    }
+  };
+
   const handleTouch = (e: React.TouchEvent) => {
     if (gameState !== 'playing') return;
     const touchX = e.touches[0].clientX;
@@ -325,6 +341,45 @@ export default function App() {
                       <Sparkles className="w-4 h-4 fill-current" />
                     )}
                     {isGeneratingBg ? 'Visualizing...' : 'Generate Environment'}
+                  </button>
+                </div>
+
+                <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 space-y-4">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Box className="w-4 h-4 text-yellow-400" />
+                    <span className="text-xs uppercase tracking-widest font-bold text-white/50">Object Customization</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-[10px] uppercase text-white/30 font-mono">Ball Style</label>
+                      <input
+                        type="text"
+                        value={ballPrompt}
+                        onChange={(e) => setBallPrompt(e.target.value)}
+                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-cyan-500/50 transition-colors"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[10px] uppercase text-white/30 font-mono">Tile Style</label>
+                      <input
+                        type="text"
+                        value={tilePrompt}
+                        onChange={(e) => setTilePrompt(e.target.value)}
+                        className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-cyan-500/50 transition-colors"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleGenerateSprites}
+                    disabled={isGeneratingSprites}
+                    className="w-full py-3 bg-yellow-600 hover:bg-yellow-500 disabled:opacity-50 rounded-xl text-sm font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2"
+                  >
+                    {isGeneratingSprites ? (
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <Sparkles className="w-4 h-4 fill-current" />
+                    )}
+                    {isGeneratingSprites ? 'Forging...' : 'Generate Sprites'}
                   </button>
                 </div>
 

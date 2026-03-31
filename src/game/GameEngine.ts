@@ -14,6 +14,8 @@ export class GameEngine {
   private onGameOver: (score: number) => void;
   private onScoreUpdate: (score: number) => void;
   private seed: number = 0;
+  private ballImage: HTMLImageElement | null = null;
+  private tileImage: HTMLImageElement | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -37,6 +39,18 @@ export class GameEngine {
     };
 
     this.initTiles();
+  }
+
+  public setBallSprite(url: string) {
+    const img = new Image();
+    img.src = url;
+    img.onload = () => { this.ballImage = img; };
+  }
+
+  public setTileSprite(url: string) {
+    const img = new Image();
+    img.src = url;
+    img.onload = () => { this.tileImage = img; };
   }
 
   private seededRandom() {
@@ -192,13 +206,16 @@ export class GameEngine {
       const drawWidth = tile.width * scale;
       const drawLength = tile.length * scale;
 
-      this.ctx.fillStyle = tile.color;
-      this.ctx.shadowBlur = 15 * scale;
-      this.ctx.shadowColor = tile.color;
-      
-      this.ctx.beginPath();
-      this.ctx.roundRect(drawX - drawWidth / 2, drawY, drawWidth, drawLength, 5 * scale);
-      this.ctx.fill();
+      if (this.tileImage) {
+        this.ctx.drawImage(this.tileImage, drawX - drawWidth / 2, drawY, drawWidth, drawLength);
+      } else {
+        this.ctx.fillStyle = tile.color;
+        this.ctx.shadowBlur = 15 * scale;
+        this.ctx.shadowColor = tile.color;
+        this.ctx.beginPath();
+        this.ctx.roundRect(drawX - drawWidth / 2, drawY, drawWidth, drawLength, 5 * scale);
+        this.ctx.fill();
+      }
     });
 
     // Draw ball
@@ -206,13 +223,16 @@ export class GameEngine {
     const ballDrawX = centerX + this.ball.x;
     const ballDrawY = this.canvas.height - 100;
     
-    this.ctx.shadowBlur = 25;
-    this.ctx.shadowColor = this.ball.color;
-    this.ctx.fillStyle = this.ball.color;
-    
-    this.ctx.beginPath();
-    this.ctx.arc(ballDrawX, ballDrawY, this.ball.radius, 0, Math.PI * 2);
-    this.ctx.fill();
+    if (this.ballImage) {
+      this.ctx.drawImage(this.ballImage, ballDrawX - this.ball.radius, ballDrawY - this.ball.radius, this.ball.radius * 2, this.ball.radius * 2);
+    } else {
+      this.ctx.shadowBlur = 25;
+      this.ctx.shadowColor = this.ball.color;
+      this.ctx.fillStyle = this.ball.color;
+      this.ctx.beginPath();
+      this.ctx.arc(ballDrawX, ballDrawY, this.ball.radius, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
 
     // Reset shadow
     this.ctx.shadowBlur = 0;
