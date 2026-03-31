@@ -1,0 +1,99 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId}
+// Fields:
+//   - uid: string (required) - User ID
+//   - displayName: string (required) - User's display name
+//   - highScore: number (optional) - User's highest score
+//   - lastPlayed: string (optional) - ISO date string
+//
+// Collection: matches
+// Document ID: {matchId}
+// Fields:
+//   - id: string (required) - Match ID
+//   - players: map (required) - Map of player UIDs to { score: number, status: string }
+//   - status: string (required) - "waiting", "playing", "finished"
+//   - createdAt: timestamp (required) - Creation time
+//   - musicPrompt: string (required) - Prompt used for music
+//
+// Collection: leaderboard
+// Document ID: {entryId}
+// Fields:
+//   - uid: string (required) - User ID
+//   - displayName: string (required) - User's display name
+//   - score: number (required) - The score
+//   - timestamp: timestamp (required) - When achieved
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "redshopy14@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName']) &&
+             data.uid is string && data.uid.size() > 0 &&
+             data.displayName is string && data.displayName.size() > 0 && data.displayName.size() < 50;
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll(['status', 'musicPrompt', 'players']) &&
+             data.status in ['waiting', 'playing', 'finished'] &&
+             data.musicPrompt is string &&
+             data.players is map;
+    }
+
+    function isValidLeaderboard(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'score', 'timestamp']) &&
+             data.uid is string &&
+             data.displayName is string &&
+             data.score is number &&
+             data.timestamp is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /matches/{matchId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidMatch(request.resource.data);
+      allow update: if isAuthenticated() && isValidMatch(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /leaderboard/{entryId} {
+      allow read: if true; // Publicly readable
+      allow create: if isAuthenticated() && isValidLeaderboard(request.resource.data);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
